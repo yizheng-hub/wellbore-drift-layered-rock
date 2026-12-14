@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Please cite this software and the accompanying research article when available."
+title: "Bedding geometry and wellbore drift in layered rock with language model-assisted equation screening"
+type: software
+version: "1.0.0"
+authors:
+  - family-names: Li
+    given-names: Yizheng
+  - family-names: Chen
+    given-names: Weifeng
+  - family-names: Zhang
+    given-names: Yongan
+  - family-names: Liu
+    given-names: Jinlu
+  - family-names: Chen
+    given-names: Zhangxing
+repository-code: "https://github.com/yizheng-hub/wellbore-drift-layered-rock"

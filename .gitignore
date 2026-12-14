@@ -1,0 +1,10 @@
+*
+!/.gitignore
+!/drift/
+!/drift/*.py
+!/tests/
+!/tests/test_analysis.py
+!/README.md
+!/pyproject.toml
+!/requirements.txt
+!/CITATION.cff
