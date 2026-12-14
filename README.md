@@ -1,6 +1,6 @@
 # Wellbore drift in layered rock
 
-Companion analysis code for *Bedding geometry and wellbore drift in layered rock with language model-assisted equation screening*.
+Companion analysis code for *Physics-constrained discovery of wellbore drift laws in layered rock assisted by large language models*.
 
 A borehole can end closer to its predicted position even if the estimated bearing is less accurate. The code evaluates both errors separately. It compares curvature laws on complete held-out wells, integrates trajectories through profiles of bedding and load, and evaluates equation shortlists under a fixed budget.
 

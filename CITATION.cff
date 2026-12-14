@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "Please cite this software and the accompanying research article when available."
-title: "Bedding geometry and wellbore drift in layered rock with language model-assisted equation screening"
+title: "Physics-constrained discovery of wellbore drift laws in layered rock assisted by large language models"
 type: software
 version: "1.1.0"
 authors:
