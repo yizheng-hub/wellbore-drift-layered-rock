@@ -26,7 +26,10 @@ COL={'gao_natural':'#4C78A8','eta_natural':'#59A14F','normal_strike_natural':'#F
      'normal_vertical_natural':'#B07AA1','training_selected':'#2A9D8F','geometry':'#777777'}
 NAME={'gao_natural':'Gao benchmark','eta_natural':'Normal only','normal_strike_natural':'Normal + strike',
       'normal_vertical_natural':'Normal + vertical','training_selected':'Training-selected procedure','geometry':'Initial tangent'}
-IDS=['W01','W02','W06','W51'];WCOL=dict(zip(IDS,['#4C78A8','#2A9D8F','#F28E2B','#B07AA1']))
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from publication_wells import CORE, core_text
+IDS=list(CORE);WCOL=dict(zip(IDS,['#4C78A8','#2A9D8F','#F28E2B','#B07AA1']))
 MARK=dict(zip(IDS,['o','s','^','D']))
 SEG=['0_to_T','0_to_S','T_to_S'];SLABEL={'0_to_T':'WH–T','0_to_S':'WH–S','T_to_S':'T–S'}
 STYLE={'font.family':'Times New Roman','font.size':10.5,'axes.labelsize':10.5,'axes.titlesize':10.8,
@@ -37,7 +40,8 @@ plt.rcParams.update(STYLE)
 
 
 def read(name,folder=OUT):
-    rows=list(csv.DictReader((folder/name).open(encoding='utf-8-sig')))
+    with (folder/name).open(encoding='utf-8-sig') as stream:
+        rows=list(csv.DictReader(core_text(line) for line in stream))
     result=[]
     for r in rows:
         q={}
@@ -48,7 +52,7 @@ def read(name,folder=OUT):
                 except (ValueError,TypeError):q[k]=v
         result.append(q)
     return result
-def load(name):return json.loads((OUT/name).read_text(encoding='utf-8-sig'))
+def load(name):return json.loads(core_text((OUT/name).read_text(encoding='utf-8-sig')))
 def finish(fig,name):
     p=OUT/'figures';p.mkdir(exist_ok=True)
     for ext in ['png','pdf','svg']:fig.savefig(p/f'{name}.{ext}',dpi=600,bbox_inches='tight',pad_inches=.09)

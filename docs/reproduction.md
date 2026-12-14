@@ -23,3 +23,9 @@ Start with an empty output and intermediate directory in a separate copy for a c
 4. The six main and eight supplementary figures are written as PDF and PNG to output/submission_rebuild. The earlier core plots are intermediate assets.
 
 The field workflow requires historical operation labels, interpreted contacts, frozen predictor inputs, recorded model responses and comparison records. The manifest checks the frozen evidence. Scoring runs offline. Calling a live model again would collect a new sample. Word files and earlier exploratory trials are outside the pipeline.
+
+## Well identifiers
+
+The 19 validation sections are distributed across W01, W02, W03 and W04 (1, 3, 7 and 8 sections). W01–W03 have both boundaries. The five additional wells in Figure 6 are W05–W09 in plot order. They contribute log and drift contrasts only. The two groups have no wells in common.
+
+Use the paper identifiers in output/submission_rebuild, including natural_by_well.csv, intervals_by_well.csv and refit_by_well.csv. The archived tables and intermediate computations retain their original keys. The translation in src/publication_wells.py is specific to each group. Never join published labels to archive labels directly.

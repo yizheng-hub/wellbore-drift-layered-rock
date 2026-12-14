@@ -18,6 +18,9 @@ RESEARCH = ROOT / "output" / "knowledge_discovery"
 LEDGERS = RESEARCH / "research_20261202_pre_spud_exit" / "internal"
 OUTPUT = RESEARCH / "figure_cretaceous_log_drift_20261205"
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from publication_wells import field_codes
 INK = "#20333d"
 FILLS = ("#ddecf0", "#f3e6d2")
 CONTACTS = ("#658089", "#35474c", "#658089")
@@ -69,7 +72,8 @@ def load_wells():
         raise ValueError("The frozen five-well plotting cohort has changed")
 
     wells = []
-    for letter, well in zip("ABCDE", sorted(logs, key=lambda key: logs[key]["exact_contacts_m"][0])):
+    codes = field_codes(logs)
+    for well in sorted(logs, key=codes.get):
         record = logs[well]
         depths = record["exact_contacts_m"]
         np.testing.assert_array_equal(depths, contacts["complete_diary_triples"][well]["depths"])
@@ -87,7 +91,7 @@ def load_wells():
         if "Electrical" not in rates:
             raise ValueError(f"Missing paired electrical-survey rates for {well}")
         log_contrasts = np.diff([record["medians"][key]["medians"] for key in ("GR", "DT")]).ravel()
-        wells.append((f"Well {letter}", depths, load_tracks(record), log_contrasts, rates))
+        wells.append((codes[well], depths, load_tracks(record), log_contrasts, rates))
     return wells
 
 

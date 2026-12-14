@@ -6,6 +6,9 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from publication_wells import CORE_MAP, CORE, LOGS, core_text
 DATA = ROOT / "output/knowledge_discovery"
 AUDIT = DATA / "eq10_audit_20261214"
 FOUR = DATA / "four_well_three_interval_restore_20261101"
@@ -75,8 +78,13 @@ def verify(out):
         assert k.loc["uniform","n"]==84
         tables.append(k.assign(panel=path.name))
     np.testing.assert_allclose([v.loc["deepseek-chat","rmse_m"] for v in tables],[3.503342,3.559079],atol=2e-6)
-    pd.concat(tables).to_csv(out/"curvature_panel.csv")
-    rec={"field_wells":4,"natural_sections":19,"position_gain_pct":gain,"training_load_gain_pct":benefit,
+    pd.concat(tables).rename(columns=CORE_MAP).to_csv(out/"curvature_panel.csv")
+    for source, target in [(SUPP/"自然段逐井指标_脱敏.csv", "natural_by_well.csv"),
+                           (FOUR/"含训练内选择的逐井预测_脱敏.csv", "intervals_by_well.csv"),
+                           (AUDIT/"refit.csv", "refit_by_well.csv")]:
+        (out/target).write_text(core_text(source.read_text(encoding="utf-8-sig")), encoding="utf-8")
+    assert set(pd.read_csv(out/"natural_by_well.csv").well_code)==set(CORE)
+    rec={"validation_ids":CORE,"figure_6_ids":LOGS,"field_wells":4,"natural_sections":19,"position_gain_pct":gain,"training_load_gain_pct":benefit,
          "reduced_cohort_gain_pct":list(reduced),"upper_endpoint_rmse_m":dict(zip(["common","available"],upper.vector_RMSE_m)),
          "figures":figure_names,"model_source":"archived rankings, offline rescoring"}
     (out/"paper_results.json").write_text(json.dumps(rec,indent=2),encoding="utf8")

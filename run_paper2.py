@@ -276,8 +276,10 @@ def reproduce_submission(destination: Path) -> None:
         for name in names:
             for ext in ("pdf", "png"):
                 copy2(work / f"{name}.{ext}", destination / f"{name}.{ext}")
+        from src.publication_wells import core_text
         for name in ("candidate_scores.json", "replay.json", "internal_source_provenance.json", "qwen_residual_replay.json"):
-            copy2(work / name, destination / name)
+            source = (work / name).read_text(encoding="utf-8-sig")
+            (destination / name).write_text(core_text(source), encoding="utf-8")
     run_script("tools/curvature_audit/replay.py")
     run_script("tools/verify_paper_results.py", destination)
     print("Completed main and supplemental analyses, six main figures and eight supplementary figures.")

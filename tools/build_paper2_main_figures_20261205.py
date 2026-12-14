@@ -20,7 +20,10 @@ ORIGINAL = DATA / "four_well_three_interval_restore_20261101"
 SUPPLEMENT = DATA / "four_well_supplementary_experiments_20261101"
 OUT = DATA / "paper2_manuscript_figures_20261205"
 OUT.mkdir(parents=True, exist_ok=True)
-WELLS = ("W01", "W02", "W06", "W51")
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from publication_wells import CORE as WELLS, core_text
+
 SEGMENTS = ("0_to_T", "0_to_S", "T_to_S")
 SEG_LABEL = dict(zip(SEGMENTS, ("WH–T", "WH–S", "T–S")))
 INK = "#20343D"
@@ -50,11 +53,11 @@ plt.rcParams.update({
 
 def read(folder, name):
     with (folder / name).open(encoding="utf-8-sig", newline="") as handle:
-        return list(csv.DictReader(handle))
+        return list(csv.DictReader(core_text(line) for line in handle))
 
 
 def read_json(path):
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+    return json.loads(core_text(path.read_text(encoding="utf-8-sig")))
 
 
 def panel(ax, text):
@@ -336,7 +339,7 @@ def figure4():
         v=[]
         for s in SEGMENTS:
             rr=[r for r in by_well if r["model"]=="training_selected" and r["segment"]==s
-                and (s=="0_to_T" or r["well_code"]!="W51")]
+                and (s=="0_to_T" or r["well_code"]!=WELLS[-1])]
             errs={r["well_code"]:float(r["vector_squared_error_m2"]) for r in rr}
             v.append(100*errs.get(w,0.)/sum(errs.values()))
         c.barh(range(3),v,height=.53,left=left,color=WELL_COLORS[w],edgecolor="white",linewidth=.45)

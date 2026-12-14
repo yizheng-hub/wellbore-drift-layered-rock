@@ -105,3 +105,5 @@
 **/*__pycache__/
 **/internal/
 **/.ipynb_checkpoints/
+!/src/publication_wells.py
+!/tests/test_publication_wells.py
