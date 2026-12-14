@@ -1,0 +1,8 @@
+{
+  "input": "synthetic",
+  "estimated_load": false,
+  "shortlist_budget": 3,
+  "rankings": {
+    "illustrative": [["N1", "NS1", "NV1", "N2", "NS2", "NV2", "N0", "NS0", "NV0"]]
+  }
+}

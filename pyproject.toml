@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wellbore-drift-layered-rock"
-version = "1.0.0"
+version = "1.1.0"
 description = "Bedding-dependent trajectory integration and grouped equation selection"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26", "scipy>=1.11"]
@@ -14,3 +14,7 @@ test = ["pytest>=8"]
 
 [tool.setuptools]
 packages = ["drift"]
+package-dir = {"" = "src"}
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
