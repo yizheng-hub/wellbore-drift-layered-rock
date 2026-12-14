@@ -1,0 +1,19 @@
+[
+  "src/paper2_attitude_diary_audit.py",
+  "src/paper2_blind_validation.py",
+  "src/paper2_diary_layer_support.py",
+  "src/paper2_drift_llm_feedback.py",
+  "src/paper2_drift_llm_hypotheses.py",
+  "src/paper2_layer_attitude_transfer.py",
+  "src/paper2_natural_calibration_complete_intervals_20261101.py",
+  "src/paper2_primary_stratigraphic_definition.py",
+  "src/paper2_restore_four_wells_three_intervals_20261101.py",
+  "src/paper2_stratigraphic_readiness_audit.py",
+  "src/paper2_strict_natural_cohort_20261023.py",
+  "src/paper2_triassic_archive_source_check.py",
+  "src/process_well_data.py",
+  "src/recheck_sources_and_screen.py",
+  "tools/paper2_exit_rotation_nested_20261202.py",
+  "tools/paper2_offset_log_path_rate_20261203.py",
+  "tools/paper2_triassic_base_restart_replay_20261205.py"
+]

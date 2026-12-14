@@ -15,6 +15,10 @@ A borehole can end closer to its predicted position even if the estimated bearin
 | [output](output/) | Generated summary, held-out predictions and screening results |
 | [tests](tests/) | Automated numerical and validation checks |
 
+## Reproduce the paper
+
+Use [the field workflow](docs/reproduction.md) for the complete study. With the authorized field bundle installed, run **python run_paper2.py full** from this directory. This regenerates the submission figures and checks the reported estimates. The public example below works without field files.
+
 ## Quick start
 
 Use Python 3.11–3.13 in a virtual environment. From the repository root:
