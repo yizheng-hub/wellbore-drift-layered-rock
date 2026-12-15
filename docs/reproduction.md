@@ -35,6 +35,7 @@ Use the paper identifiers in output/submission_rebuild, including natural_by_wel
 After the authorized core rebuild, run `python src/paper2_persistence_audit.py` or use the submission command above. The script uses restricted field modules and verified survey files. All field outputs stay local under `output/knowledge_discovery/persistence_audit/`.
 
 - Table S10 uses the 150 m common set in `matched.csv` with equal well weights.
+- Figure 2d plots 100 × (1 − fixed_strike / single_strike) from the unrounded RMSE values in common_origins.csv. The submission command runs the persistence audit before drawing the plate.
 - Table S11 uses `common_origins.csv` with equal origin weights. The strike columns compare the normal model (single), normal plus vertical restoration (vertical) and normal plus strike (fixed). Inspect `common_axes.csv` by well.
 - The same 104 starts contribute at four distances. Windows overlap. The disjoint files repeat scoring with nonoverlapping starts.
 - `influence.csv` changes scoring only. `refit.csv` repeats model fitting and selection. `refit_without_long_axes.csv` excludes the influential section from fitting and window evaluation.

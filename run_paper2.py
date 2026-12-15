@@ -269,6 +269,7 @@ def reproduce_submission(destination: Path) -> None:
                     compare_scores(obtained["metrics"][method], metrics, f"{case}.{method}")
             if case.startswith("closed"):
                 compare_scores(obtained["random_mean"], values["random_mean"], case)
+        run_script("src/paper2_persistence_audit.py")
         run_script("tools/draw_paper2_submission_plates.py", "--output", work,
                    "--candidate-scores", scores, "--restart-replay", work / "replay.json")
         names = [f"Figure_{i}" for i in range(1, 7)]
@@ -281,7 +282,6 @@ def reproduce_submission(destination: Path) -> None:
             source = (work / name).read_text(encoding="utf-8-sig")
             (destination / name).write_text(core_text(source), encoding="utf-8")
     run_script("tools/curvature_audit/replay.py")
-    run_script("src/paper2_persistence_audit.py")
     run_script("tools/verify_paper_results.py", destination)
     print("Completed main and supplemental analyses, six main figures and eight supplementary figures.")
 

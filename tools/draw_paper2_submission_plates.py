@@ -89,12 +89,26 @@ def draw_natural_validation(source, output):
         ("training_selected", "Training-selected", source.TEAL, "D"),
         ("normal_strike_natural", "Fixed normal–strike", source.OCHRE, "^"),
     )
-    fig = plt.figure(figsize=(7.65, 4.48))
-    layout = fig.add_gridspec(2, 2, left=.113, right=.98, top=.91, bottom=.16,
-                              width_ratios=(.94, 1.06), height_ratios=(1, 1), wspace=.29, hspace=.62)
+    fig = plt.figure(figsize=(7.65, 5.75))
+    layout = fig.add_gridspec(3, 2, left=.113, right=.98, top=.943, bottom=.115,
+                              width_ratios=(.94, 1.06), height_ratios=(1, 1, 1), wspace=.31, hspace=.79)
     parity = fig.add_subplot(layout[:, 0])
     error = fig.add_subplot(layout[0, 1])
     angles = fig.add_subplot(layout[1, 1])
+    scale = fig.add_subplot(layout[2, 1])
+    audit = PROJECT / "output/knowledge_discovery/persistence_audit/common_origins.csv"
+    matched = np.genfromtxt(audit, delimiter=",", names=True)
+    distance = matched["L"]
+    np.testing.assert_array_equal(distance, [30, 60, 90, 150])
+    gain = 100 * (1 - matched["fixed_strike"] / matched["single_strike"])
+    scale.set_title("(d) Along-strike error reduction", loc="left")
+    scale.fill_between(distance, 0, gain, color=source.BLUE, alpha=.13)
+    scale.plot(distance, gain, "o-", color=source.BLUE, lw=1.6, ms=5)
+    for x, y in zip(distance, gain):
+        scale.annotate(f"{y:.1f}%", (x, y), xytext=(0, 5), textcoords="offset points",
+                       ha="center", fontsize=9)
+    scale.set(xlim=(16, 164), xticks=distance, ylim=(0, 23), yticks=[0, 5, 10, 15, 20],
+              ylabel="RMSE gain (%)", xlabel="Drilled distance (m)")
     parity.set_title("(a) Signed component errors",loc="left")
     labels=[]
     for i,r in enumerate(sorted(rows,key=lambda r:(r["well_code"],float(r["start_MD_m"])))):
