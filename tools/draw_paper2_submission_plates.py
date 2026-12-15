@@ -27,9 +27,13 @@ def finish(fig, base):
     if base.name == "Figure_1":
         handles, labels = fig.axes[0].get_legend_handles_labels()
         fig.axes[0].get_legend().remove()
-        fig.subplots_adjust(bottom=.25)
+        fig.subplots_adjust(bottom=.212, top=.852)
+        for ax in fig.axes[:3]:
+            ax.set_yticks([2.5,5,7.5,10,12.5])
         fig.legend(handles,labels,loc="lower center",ncol=4,frameon=False,fontsize=9)
-        fig._suptitle.set_text("Conditional response at 0.56° inclination and 60 kN WOB")
+        fig._suptitle.set_text("Conditional response at 0.56° inclination and 60 kN WOB  (curvature in 10⁻⁴ m⁻¹)")
+    if base.name == "Figure_S1":
+        for im in fig.axes[-1].images: im.set_cmap(__import__("matplotlib").colors.LinearSegmentedColormap.from_list("count",["#FFFFFF","#CD7465"]))
     if base.name == "Figure_S4":
         for im in fig.axes[1].images:
             colors=im.get_cmap()(np.linspace(0,1,256))
@@ -48,6 +52,7 @@ def finish(fig, base):
         fig.subplots_adjust(bottom=.135)
         fig.legend(handles,labels,loc="lower center",ncol=2,frameon=False,fontsize=9.5)
     for ax in fig.axes:
+        ax.grid(False,which="both")
         if ax.get_gid() == "no-frame" or not ax.axison or getattr(ax, "_colorbar", None):
             continue
         if ax.has_data() and ax.xaxis.get_visible() and ax.yaxis.get_visible():
@@ -57,8 +62,12 @@ def finish(fig, base):
                 spine.set_linewidth(.55)
             ax.tick_params(axis="both", which="major", length=2.6, width=.55, color="#303030")
             ax.set_axisbelow(True)
+    if base.name!="Figure_1":
+        from matplotlib.legend import Legend
+        for legend in fig.findobj(match=Legend):
+            for label in legend.get_texts():label.set_fontsize(9.5 if base.name.startswith("Figure_S") else 10)
     for item in fig.findobj(match=Text):
-        if not item.get_text():
+        if not item.get_text() or item.get_gid()=="barlabel":
             continue
         former = to_rgba(item.get_color())
         item.set_color("#000000")
@@ -80,35 +89,24 @@ def draw_natural_validation(source, output):
         ("training_selected", "Training-selected", source.TEAL, "D"),
         ("normal_strike_natural", "Fixed normal–strike", source.OCHRE, "^"),
     )
-    fig = plt.figure(figsize=(7.35, 4.0))
-    layout = fig.add_gridspec(2, 2, left=.100, right=.98, top=.91, bottom=.16,
-                              width_ratios=(.94, 1.06), height_ratios=(1, 1), wspace=.51, hspace=.57)
+    fig = plt.figure(figsize=(7.65, 4.48))
+    layout = fig.add_gridspec(2, 2, left=.113, right=.98, top=.91, bottom=.16,
+                              width_ratios=(.94, 1.06), height_ratios=(1, 1), wspace=.29, hspace=.62)
     parity = fig.add_subplot(layout[:, 0])
     error = fig.add_subplot(layout[0, 1])
     angles = fig.add_subplot(layout[1, 1])
-    parity.set_title("(a) Observed and predicted displacement", loc="left")
-    values = [float(r[key]) for r in rows for key in ("true_E_m", "true_N_m", "pred_E_m", "pred_N_m")]
-    low, high = min(values), max(values)
-    limits = (low-(high-low)*.055, high+(high-low)*.055)
-    parity.plot(limits, limits, color="#747d83", lw=.85, ls="--")
-    for well in source.WELLS:
-        selected = [r for r in rows if r["well_code"] == well]
-        color = source.WELL_COLORS[well]
-        for component, marker in (("E", "o"), ("N", "^")):
-            parity.scatter([float(r[f"true_{component}_m"]) for r in selected],
-                           [float(r[f"pred_{component}_m"]) for r in selected], s=27,
-                           marker=marker, facecolor=color if component=="E" else "white",
-                           edgecolor=color, lw=.9, zorder=3)
-    parity.set(xlabel="Observed component (m)", ylabel="Predicted component (m)", xlim=limits, ylim=limits)
-    parity.set_aspect("equal", adjustable="box")
+    parity.set_title("(a) Signed component errors",loc="left")
+    labels=[]
+    for i,r in enumerate(sorted(rows,key=lambda r:(r["well_code"],float(r["start_MD_m"])))):
+        for delta,k,col in [(-.2,"E",source.BLUE),(.2,"N",source.TEAL)]:
+            parity.barh(i+delta,float(r["pred_"+k+"_m"])-float(r["true_"+k+"_m"]),height=.37,color=col)
+        labels.append(r["well_code"]+"  "+str(round(float(r["start_MD_m"]))))
+    parity.axvline(0,color="#333333",lw=.65)
+    parity.set(yticks=range(19),yticklabels=labels,ylim=(18.7,-.7),xlabel="Predicted minus observed (m)")
+    parity.tick_params(axis="y",labelsize=7.7,length=0)
     parity.xaxis.set_major_locator(MaxNLocator(5))
-    parity.yaxis.set_major_locator(MaxNLocator(5))
-    parity.grid(color="#e3e6e7", lw=.5)
-    parity.legend(handles=[
-        Line2D([], [], marker="o", ls="", color="#444", label="East"),
-        Line2D([], [], marker="^", ls="", mfc="white", mec="#444", label="North"),
-    ], frameon=False, fontsize=8.8, loc="upper left", handletextpad=.22)
-    error.set_title("(b) Where endpoint error falls",loc="left")
+    error.axvline(0,color="black",lw=.75,zorder=4)
+    error.set_title("(b) Change in endpoint error by well",loc="left")
     reference=np.array([float(next(r["vector_RMSE_m"] for r in scores
                              if r["model"]=="gao_natural" and r["well_code"]==w)) for w in source.WELLS])
     selected=np.array([float(next(r["vector_RMSE_m"] for r in scores
@@ -122,7 +120,6 @@ def draw_natural_validation(source, output):
     lim=(min(-8,1.45*delta.min()-1),max(5,1.23*delta.max()))
     error.set(yticks=range(4),yticklabels=source.WELLS,ylim=(3.53,-.53),xlim=lim,
               xlabel="Reduction in squared error vs Gao (m²)")
-    error.axvline(0,color="#79868b",lw=.7)
     error.grid(axis="x",color="#e3e6e7",lw=.5)
     angles.set_title("(c) Directional error across sections",loc="left")
     for i,(model,label,color,_) in enumerate(models):
@@ -138,9 +135,7 @@ def draw_natural_validation(source, output):
                xlabel="Absolute azimuth error (°)",ylabel="Share of sections (%)")
     angles.grid(color="#e3e6e7",lw=.5)
     angles.legend(loc="lower right",frameon=False,fontsize=8.5,handlelength=1.55)
-    fig.legend(handles=[Line2D([],[],ls="",marker="o",color=source.WELL_COLORS[w],label=w)
-                        for w in source.WELLS],loc="lower left",bbox_to_anchor=(.094,.039),
-               ncol=4,frameon=False,fontsize=8.6,handletextpad=.22,columnspacing=.85)
+    fig.legend(handles=[Patch(color=source.BLUE,label="East"),Patch(color=source.TEAL,label="North")],loc="lower left",bbox_to_anchor=(.135,-.02),ncol=2,frameon=False,handlelength=1)
     finish(fig,output)
 
 
@@ -157,75 +152,43 @@ def draw_candidate_screen(source, output, control_file=None):
     choices=([r["selected"] for r in gpt],[r["graph"] for r in gem])
     assert len(keys)==8 and len(dip)==4 and choices[0]==choices[1]==[best]*8
 
-    fig=plt.figure(figsize=(7.52,4.32))
-    spec=fig.add_gridspec(2,2,left=.135,right=.982,top=.92,bottom=.12,
-                         hspace=.82,wspace=.43,height_ratios=(1.0,.88))
-    a,b,c,d=[fig.add_subplot(slot) for slot in spec]
-    a.set_title("(a) One-choice selection",loc="left",pad=9)
-    models=("GPT-6.2 Sol","Gemini 3.8 Flash","Uniform · 8 formulas","Uniform · 4 dip formulas")
-    rate=[100*seq.count(best)/len(seq) for seq in choices]+[100/len(keys),100/len(dip)]
-    for j,(value,label) in enumerate(zip(rate,("8/8","8/8","12.5%","25%"))):
-        a.barh(j,value,.48,color=source.TEAL if j<2 else "#bdc8ce",zorder=2)
-        a.text(value-3 if j<2 else value+3,j,label,ha="right" if j<2 else "left",va="center",
-               fontsize=8.5,bbox=dict(facecolor="white",edgecolor="none",pad=.8))
-    a.axhline(1.5,color="#b8c2c7",lw=.6)
-    a.set(xlim=(0,100),xticks=(0,25,50,75,100),ylim=(3.55,-.55),
-          yticks=range(4),yticklabels=models,xlabel="Choice frequency or probability (%)")
-    a.grid(axis="x",color="#e6eaeb",lw=.55)
-    a.tick_params(axis="y",labelsize=8.3)
-
-    b.set_title("(b) Position and azimuth ranks",loc="left",pad=9)
-    b.axis("off")
-    b.set(xlim=(-.51,1.47),ylim=(7.6,-1.04))
-    ranked=[sorted(keys,key=lambda k:scores[k][m]) for m in (0,1)]
-    b.text(-.49,-.69,"Endpoint RMSE (m)",fontsize=8.6)
-    b.text(1.47,-.69,"Azimuth MAE (°)",ha="right",fontsize=8.6)
-    for x,ordering,number in zip((0,1),ranked,(0,1)):
-        b.vlines(x,0,7,color="#cbd2d5",lw=.55)
-        for j,k in enumerate(ordering):
-            b.text(x+(-.12 if x==0 else .12),j,str(j+1),ha="right" if x==0 else "left",
-                   va="center",fontsize=8.1,weight="bold" if k==best else "normal")
-            if k==best:
-                b.text(x+(-.43 if x==0 else .47),j,f"{scores[k][number]:.2f}",
-                       ha="left" if x==0 else "right",va="center",fontsize=8.45,weight="bold")
-    for k in keys:
-        ys=[order.index(k) for order in ranked]
-        b.plot((0,1),ys,color=source.TEAL if k==best else "#aab6bc",
-               ls="-" if k in dip else "--",lw=2.05 if k==best else .73,
-               marker="o",ms=3.15 if k==best else 1.7,zorder=4 if k==best else 2)
-
-    replay_names=("Whole-well","Spatial")
-    replay_scores=[controls[k]["scores"] for k in ("whole_well","spatial")]
-    c.set_title("(c) Error reduction vs random choice",loc="left")
-    c.set(xlim=(4.7,7.55),xticks=(5,5.5,6,6.5,7,7.5),ylim=(1.52,-.64),
-          yticks=(0,1),yticklabels=replay_names,xlabel="Reduction vs full-menu random mean (%)")
-    for j,replay in enumerate(replay_scores):
-        mean=np.mean([replay[k] for k in keys],axis=0)
-        gain=100*(1-np.array(replay[best])/mean)
-        c.hlines(j,min(gain),max(gain),color="#b7c5ca",lw=1.15,zorder=2)
-        for k,(val,color,marker) in enumerate(zip(gain,(source.TEAL,source.BLUE),("o","s"))):
-            c.scatter(val,j,s=34,marker=marker,color=color,zorder=3)
-            off=.12 if k==0 else -.12
-            c.text(val+off,j,f"{val:.1f}%",ha="left" if k==0 else "right",va="center",fontsize=8.25)
-    c.grid(axis="x",color="#e6eaec",lw=.52)
-    c.legend(handles=(Line2D([],[],marker="o",ls="",color=source.TEAL,label="Endpoint RMSE"),
-                      Line2D([],[],marker="s",ls="",color=source.BLUE,label="Azimuth MAE")),
-             loc="upper center",frameon=False,ncol=2,handlelength=.8,handletextpad=.26,
-             fontsize=7.7,columnspacing=.82,borderpad=.3)
-
-    d.set_title("(d) Lower errors along the dip axis",loc="left")
-    shapes=("o","s")
-    for j,(name,replay,mk) in enumerate(zip(replay_names,replay_scores,shapes)):
-        gains=np.array([np.array(replay[k.removesuffix("/dip")+"/strike"])-replay[k] for k in dip])
-        assert np.all(gains>0)
-        d.scatter(gains[:,0],gains[:,1],s=35,marker=mk,edgecolors=source.TEAL if j==0 else source.BLUE,
-                  facecolors=source.TEAL if j==0 else "white",linewidth=.9,label=name,zorder=3)
-    d.set(xlim=(.59,.68),xticks=(.60,.62,.64,.66,.68),ylim=(1.72,2.54),
-          yticks=(1.8,2.0,2.2,2.4),xlabel="Endpoint RMSE reduction (m)",ylabel="Azimuth MAE reduction (°)")
-    d.text(.595,2.45,"Reciprocal",fontsize=7.65)
-    d.text(.632,2.21,"Exponential",fontsize=7.65)
-    d.grid(color="#e6eaec",lw=.52)
-    d.legend(loc="lower left",frameon=False,ncol=2,fontsize=8.0,handletextpad=.22,columnspacing=.65)
+    import csv
+    fig,axs=plt.subplots(2,2,figsize=(7.6,4.92))
+    fig.subplots_adjust(left=.175,right=.978,top=.91,bottom=.105,hspace=.58,wspace=.44)
+    names=["Recip. I","Recip. II","Exp. I","Exp. II"]
+    dip=sorted(dip,key=lambda k:(k.startswith("exponential"),"sine" in k))
+    for m,ax in enumerate(axs[0]):
+        ax.set_title(["(a) Displacement: position","(b) Displacement: bearing"][m],loc="left")
+        for y,k in enumerate(dip):
+            strike=k.removesuffix("/dip")+"/strike"
+            x1,x2=scores[k][m],scores[strike][m]
+            ax.plot([x1,x2],[y,y],lw=2,color="#BBBBBB")
+            for x,clr,mk,dx,ha in [(x1,source.TEAL,"o",-5,"right"),(x2,source.BLUE,"s",5,"left")]:
+                ax.scatter(x,y,color=clr,s=34,marker=mk,zorder=4)
+                ax.annotate(f"{x:.2f}",(x,y),xytext=(dx,0),textcoords="offset points",va="center",ha=ha,fontsize=7.7)
+            if k==best: ax.scatter(x1,y,s=82,fc="none",ec="black",lw=.85,zorder=5)
+        ax.set(yticks=range(4),yticklabels=names,ylim=(3.55,-.65),xlim=[(3.805,4.805),(23.42,27.61)][m],xlabel=["Endpoint RMSE (m)","Azimuth MAE (°)"][m])
+    fig.legend(handles=[Line2D([],[],ls="",marker=mk,color=col,label=lab) for mk,col,lab in [("o",source.TEAL,"Dip axis"),("s",source.BLUE,"Strike axis")]],loc="upper center",frameon=False,ncol=2,bbox_to_anchor=(.54,1.013))
+    root=source.DATA/"eq10_audit_20261214"
+    def lists(sub,method):
+        with (root/sub/"search_details.csv").open(encoding="utf-8-sig") as stream:
+            return [r for r in csv.DictReader(stream) if r["k"]=="3" and r["method"]==method]
+    sets=[lists("replication",name) for name in ("uniform","linear_first","complexity_first","gpt-5.4-mini","gemini-3.8-flash","deepseek-chat")]+[lists("","deepseek-chat")]
+    assert list(map(len,sets))==[84,1,1,9,9,9,9]
+    for m,ax in enumerate(axs[1]):
+        ax.set_title(["(c) Curvature: position","(d) Curvature: bearing"][m],loc="left")
+        for y,rows in enumerate(sets):
+            vals=np.array([float(r[("rmse_m","mae_deg")[m]]) for r in rows])
+            x=vals.mean()
+            ax.plot([min(vals),max(vals)],[y,y],lw=1.1,c="#907D72",zorder=1)
+            for t in sorted(set(vals)):
+                ax.scatter(t,y,s=18,facecolors="white",edgecolors="#796F69",lw=.8,zorder=2)
+            ax.scatter(x,y,marker="D",s=27,color=source.TEAL if y>=3 else source.BLUE,zorder=4)
+            ax.text(.982,y,f"{x:.3f}" if not m else f"{x:.2f}",transform=ax.get_yaxis_transform(),va="center",ha="right",fontsize=8)
+        ax.set(yticks=range(7),yticklabels=["Random","Linear load","Normal only","GPT Mini","Gemini","DeepSeek L","DeepSeek S"],ylim=(6.6,-.6),xlabel=["Endpoint RMSE (m)","Azimuth MAE (°)"][m])
+        lo,hi=ax.get_xlim();ax.set_xlim(lo,hi+.26*(hi-lo))
+        ax.set_xticks([32.5,33.5,34.5,35.5] if m else [3.2,3.5,3.8,4.1])
+    for ax in axs.flat:ax.tick_params(labelsize=8)
     finish(fig,output)
 
 
@@ -241,62 +204,33 @@ def draw_interval_transfer(source, output):
     models=(("gao_natural","Gao benchmark",source.BLUE),
             ("training_selected","Training-selected",source.TEAL),
             ("regional_natural","Regional drift",source.PURPLE))
-    fig=plt.figure(figsize=(7.5,4.22))
-    spec=fig.add_gridspec(2,2,left=.148,right=.978,top=.87,bottom=.14,
-                         width_ratios=(.88,1.12),height_ratios=(1.2,.74),wspace=.36,hspace=.65)
-    a,b,c=fig.add_subplot(spec[0,0]),fig.add_subplot(spec[0,1]),fig.add_subplot(spec[1,:])
-    a.set_title("(a) Upper-interval cohort comparison",loc="left")
-    for model,label,color in models:
-        vals=[data(k,"0_to_T",model) for k in (common,available)]
-        a.plot((0,1),vals,marker="o",ms=4,ls="--" if model=="regional_natural" else "-",
-               color=color,lw=1.4,label=label)
-        for x,v in enumerate(vals):
-            gap=.077 if x else -.077
-            a.text(x+gap,v,f"{v:.1f}",ha="left" if x else "right",va="center",fontsize=8.2)
-    a.set(xlim=(-.40,1.41),xticks=(0,1),xticklabels=("Common 3","Available 4"),
-          ylim=(17.2,35.1),yticks=(20,25,30,35),ylabel="WH–T vector RMSE (m)")
-    a.grid(axis="y",color="#e5e9eb",lw=.52)
-    b.set_title("(b) Upper and deeper transfer",loc="left")
-    intervals=((common,"0_to_T","WH–T"),(common,"0_to_S","WH–S"),(common,"T_to_S","T–S"))
-    for i,(scope,seg,_) in enumerate(intervals):
-        ref=data(scope,seg,"gao_natural")
-        for j,(model,label,color) in enumerate(models[1:]):
-            val=100*(data(scope,seg,model)/ref-1)
-            y=i+(-.14 if j==0 else .14)
-            b.barh(y,val,height=.23,color=color if j==0 else "#e5deeb",edgecolor=color,
-                   lw=.5,hatch=None if j==0 else "//",zorder=2)
-            b.text(val+(.6 if val>=0 else -.6),y,f"{val:+.1f}%" if abs(val)>=1 else f"{val:+.2f}%",
-                   va="center",ha="left" if val>=0 else "right",fontsize=7.8)
-    b.set(xlim=(-49,17.5),xticks=(-40,-20,0),yticks=range(3),yticklabels=[v[2] for v in intervals],
-          ylim=(2.55,-.55),xlabel="Vector RMSE change vs Gao (%)")
-    b.tick_params(axis="y",labelsize=8.3)
-    b.axvline(0,color="#6f797d",lw=.7)
-    b.axhline(.5,color="#d1d8da",lw=.6)
-    b.grid(axis="x",color="#e5e9eb",lw=.52)
-    c.set_title("(c) Which wells contribute the squared error?",loc="left")
-    labels=[]
+    fig=plt.figure(figsize=(7.52,4.25))
+    grid=fig.add_gridspec(2,2,left=.10,right=.977,bottom=.125,top=.864,wspace=.32,hspace=.43)
+    a,b,c=fig.add_subplot(grid[0,0]),fig.add_subplot(grid[0,1]),fig.add_subplot(grid[1,:])
+    a.set_title("(a) Upper interval: WH–T",loc="left")
+    b.set_title("(b) Deeper intervals",loc="left")
+    for ax,tests in [(a,[(common,"0_to_T","Common 3"),(available,"0_to_T","Available 4")]),(b,[(common,"0_to_S","WH–S"),(common,"T_to_S","T–S")])]:
+        for y,(scope,seg,name) in enumerate(tests):
+            for k,(model,label,col) in enumerate(models):
+                val=data(scope,seg,model)
+                x=y*4+k
+                ax.bar(x,val,color=col,width=.83)
+                ax.text(x,val*1.015,f"{val:.1f}",ha="center",va="bottom",fontsize=8.5)
+        ax.set(xticks=[1,5],xticklabels=[t[-1] for t in tests],ylim=(0,40 if ax==a else 250),ylabel="RMSE (m)")
+    c.set_title("(c) Endpoint errors by well and interval",loc="left")
+    ticks=[];labels=[]
     for i,seg in enumerate(source.SEGMENTS):
-        vals={r["well_code"]:float(r["vector_squared_error_m2"]) for r in records
-              if r["model"]=="training_selected" and r["segment"]==seg}
-        total=sum(vals.values())
-        start=0
-        for well in source.WELLS:
-            if well not in vals: continue
-            frac=100*vals[well]/total
-            color=tuple(.48+.52*x for x in to_rgba(source.WELL_COLORS[well])[:3])
-            c.barh(i,frac,left=start,facecolor=color,height=.57,edgecolor="white",lw=.7)
-            if frac>=9:
-                c.text(start+frac/2,i,f"{well}  {frac:.0f}%",ha="center",va="center",fontsize=8.5)
-            start+=frac
-        np.testing.assert_allclose(start,100)
-        labels.append(f"{source.SEG_LABEL[seg]} · {len(vals)} wells")
-    c.set(xlim=(0,100),xticks=(0,25,50,75,100),yticks=range(3),ylim=(2.52,-.52),
-          yticklabels=labels,xlabel="Share of selected-model squared error (%)")
-    c.grid(axis="x",color="#e5e9eb",lw=.52)
-    handles=[Line2D([],[],color=color,marker="o",ms=3.2,label=label,
-                    ls="--" if k=="regional_natural" else "-") for k,label,color in models]
-    fig.legend(handles=handles,ncol=3,loc="upper center",bbox_to_anchor=(.57,1.005),
-               frameon=False,fontsize=8.5,handlelength=1.52)
+        for k,w in enumerate(source.WELLS):
+            vals=[next((float(r["vector_squared_error_m2"])**.5 for r in records if r["well_code"]==w and r["segment"]==seg and r["model"]==m),None) for m,_,_ in models[:2]]
+            if vals[0] is None:continue
+            x=[0,4.65,8.3][i]+k
+            ticks.append(x);labels.append(w)
+            c.plot([x-.14,x+.14],vals,color="#BBBBBB",lw=1.5)
+            for k2,v in enumerate(vals):c.scatter(x-.14+.28*k2,v,c=models[k2][2],marker=["s","o"][k2],s=29,zorder=4)
+        c.text([1.5,5.65,9.3][i],-.34,source.SEG_LABEL[seg],ha="center",transform=c.get_xaxis_transform(),weight="bold",fontsize=9)
+    c.set(yscale="log",xticks=ticks,xticklabels=labels,ylabel="Error (m)",ylim=(2,650),yticks=[5,10,30,100,300],yticklabels=["5","10","30","100","300"])
+    c.minorticks_off()
+    fig.legend(handles=[Patch(color=col,label=lab) for _,lab,col in models],ncol=3,frameon=False,loc="upper center",bbox_to_anchor=(.54,1.008))
     finish(fig,output)
 
 
@@ -306,69 +240,45 @@ def draw_restart(source, output, replay_file=None):
     summary=replay["summary"]
     wells=source.WELLS[:3]
     assert sorted(rows)==list(wells)
-    fig=plt.figure(figsize=(7.35,4.10))
-    spec=fig.add_gridspec(2,3,left=.088,right=.978,top=.94,bottom=.155,
-                         height_ratios=(1.38,.69),wspace=.26,hspace=.47)
-    strategies=(("observed","Observed","#000000","*","-"),
-                ("continuous","Continuous",source.BLUE,"o","--"),
-                ("restart","Restart",source.TEAL,"D","-"))
-    def vectors(ax, coords, subset):
-        for (kind,label,color,marker,ls),(x,y) in zip(strategies,coords):
-            if kind in subset:
-                ax.annotate("", xy=(x,y),xytext=(0,0),
-                            arrowprops={"arrowstyle":"->","color":color,"linewidth":.82,
-                                        "linestyle":ls,"mutation_scale":7},zorder=2)
-                ax.scatter(x,y,marker=marker,s=38 if kind=="observed" else 26,
-                           facecolors=color if kind!="continuous" else "white",edgecolors=color,
-                           linewidths=.7,zorder=4)
-    maps=[]
-    for i,well in enumerate(wells):
-        ax=fig.add_subplot(spec[0,i])
-        maps.append(ax)
-        coords=np.array([rows[well][f"{kind}_lower_EN_m"] for kind,*_ in strategies])
-        xmin,ymin=np.minimum(coords.min(axis=0),0); xmax,ymax=np.maximum(coords.max(axis=0),0)
-        span=max(xmax-xmin,ymax-ymin)*1.17
-        cx,cy=(xmax+xmin)/2,(ymax+ymin)/2
-        ax.set(xlim=(cx-span/2,cx+span/2),ylim=(cy-span/2,cy+span/2),xlabel="East (m)" if i==1 else "")
-        if i==0:
-            ax.set_ylabel("North (m)")
-        ax.set_aspect("equal",adjustable="box")
-        ax.set_title(f"({chr(97+i)}) {well}",loc="left")
-        ax.grid(color="#e0e5e7",lw=.5)
-        ax.axhline(0,color="#bbc6ca",lw=.5,zorder=1)
-        ax.axvline(0,color="#bbc6ca",lw=.5,zorder=1)
-        vectors(ax,coords,("observed","continuous","restart"))
-        ax.xaxis.set_major_locator(MaxNLocator(4))
-        ax.yaxis.set_major_locator(MaxNLocator(4))
-    fig.canvas.draw()
-    sizes=[(ax.get_position().width,ax.get_position().height) for ax in maps]
-    np.testing.assert_allclose(sizes,[sizes[0]]*len(maps),atol=1e-10)
-    lower=spec[1,:].subgridspec(1,2,wspace=.20)
-    metrics=(("vector_error_m","vector_RMSE_m","(d) Change in vector error","RMSE","m"),
-             ("azimuth_error_deg","azimuth_MAE_deg","(e) Change in azimuth error","MAE","°"))
-    for j,(key,score,title,aggregate,unit) in enumerate(metrics):
+    from paper2_depth_profiles import make_profiles
+    profiles=make_profiles(replay_file)
+    fig=plt.figure(figsize=(7.7,5.32))
+    grid=fig.add_gridspec(2,3,left=.097,right=.98,top=.881,bottom=.098,height_ratios=(2.25,.77),hspace=.43,wspace=.29)
+    for k,(well,curves) in enumerate(((w,profiles[w]) for w in wells)):
+        for kind in ["observed","continuous","restart"]:
+            np.testing.assert_allclose(curves[kind][-1,1:],rows[well][kind+"_lower_EN_m"],atol=.00001)
+        pair=grid[0,k].subgridspec(1,2,wspace=.12)
+        for j in range(2):
+            ax=fig.add_subplot(pair[0,j])
+            ax.set_ylim(1055,-12)
+            ax.set_yticks(np.arange(0,1001,200))
+            if k==0 and j==0:ax.set_ylabel("Measured depth below T (m)")
+            else:ax.tick_params(axis="y",labelleft=False,length=0)
+            obs=curves["observed"]
+            ax.hlines(obs[1:-1,0],0,obs[1:-1,j+1],color="#AACDE5",lw=1.25,zorder=1)
+            ax.scatter(obs[1:-1,j+1],obs[1:-1,0],s=6,c="#323233",lw=0,zorder=4)
+            ax.scatter(obs[-1,j+1],obs[-1,0],s=41,c="black",marker="*",zorder=5)
+            for name,col,ls in [("continuous",source.BLUE,"--"),("restart",source.TEAL,"-")]:
+                line=curves[name]
+                ax.scatter(line[-1,j+1],line[-1,0],marker="s" if name=="continuous" else "o",s=22,c=col,ec="white",lw=.45,zorder=4)
+                ax.plot(line[:,j+1],line[:,0],c=col,lw=1.55,ls=ls)
+            ax.margins(x=.13)
+            ax.set_xlabel(["East (m)","North (m)"][j],fontsize=9)
+            ax.xaxis.set_major_locator(MaxNLocator(3,prune="both"))
+            ax.tick_params(labelsize=8)
+            if j==0:ax.set_title(f"({chr(97+k)}) {well}",loc="left")
+    lower=grid[1,:].subgridspec(1,2,wspace=.18)
+    for j,(key,score,title,unit) in enumerate([("vector_error_m","vector_RMSE_m","(d) Change in displacement error","m"),("azimuth_error_deg","azimuth_MAE_deg","(e) Change in bearing error","°")]):
         ax=fig.add_subplot(lower[0,j])
         vals=[rows[w]["cases"]["restart"]["lower"][key]-rows[w]["cases"]["continuous"]["lower"][key] for w in wells]
         vals.append(summary["restart_lower"][score]-summary["continuous_lower"][score])
         ax.set_title(title,loc="left")
-        for i,v in enumerate(vals):
-            if i==3:
-                ax.axhspan(2.60,3.45,facecolor="#edf1f3",zorder=0)
-            color="#256a61" if v<0 else "#a76131"
-            ax.barh(i,v,height=.4,facecolor=tuple(.55+.45*x for x in to_rgba(color)[:3]),
-                    edgecolor=color,lw=.6,zorder=2)
-            ax.text(v+(.12 if v>=0 else -.12),i,f"{v:+.2f}",va="center",
-                    ha="left" if v>=0 else "right",fontsize=8.0)
-        ax.axvline(0,color="#4c5559",lw=.75)
-        ax.set(yticks=range(4),yticklabels=[*wells,"Pooled"],ylim=(3.47,-.54),
-               xlim=(-5.25,5.3),xticks=(-4,-2,0,2,4),xlabel=f"Restart minus continuous ({unit})")
-        ax.grid(axis="x",color="#e2e7e8",lw=.54)
-        if j==1:
-            ax.tick_params(axis="y",labelleft=False)
-    fig.legend(handles=[Line2D([],[],ls=ls,marker=mk,ms=5,label=lab,color=c,
-                               mfc="white" if k=="continuous" else c)
-                        for k,lab,c,mk,ls in strategies],
-               loc="lower center",bbox_to_anchor=(.54,-.005),ncol=3,frameon=False,fontsize=8.7,handlelength=1.6)
+        ax.axhline(0,color="black",lw=.7)
+        for x,v in enumerate(vals):
+            ax.bar(x,v,width=.58,color=source.BLUE if v<0 else source.TEAL)
+            ax.text(x,v+(.15 if v>=0 else -.15),f"{v:+.2f}",ha="center",va="bottom" if v>=0 else "top",fontsize=8.4)
+        ax.set(xticks=range(4),xticklabels=[*wells,"Pooled"],ylim=(-5.4,5.8),yticks=[-4,0,4],ylabel=unit)
+    fig.legend(handles=[Line2D([],[],color="black",marker=".",ls="",label="Survey stations"),Line2D([],[],color="black",marker="*",ls="",label="Boundary endpoint"),Line2D([],[],color=source.BLUE,ls="--",label="Continuous"),Line2D([],[],color=source.TEAL,label="Restart")],loc="upper center",ncol=4,frameon=False,columnspacing=1.1)
     finish(fig,output)
 
 
@@ -393,7 +303,7 @@ def draw_ablation(source, output):
         lower,upper=min(0,delta.min()),max(0,delta.max())
         span=upper-lower
         ax.set_gid("no-frame")
-        ax.axvline(0,color="#727c80",lw=.65)
+
         for row,well_deltas in enumerate(delta):
             if row%2==0:
                 ax.axhspan(row-.48,row+.48,color="#f2f5f5",zorder=0)
@@ -482,9 +392,9 @@ def main():
                   "axes.formatter.use_mathtext": True})
     plt.rcParams.update(style)
     supplementary.NAME["gao_natural"] = "Gao benchmark"
-    supplementary.COL.update({"gao_natural":"#2C628C","training_selected":"#237A6D",
-        "normal_strike_natural":"#AE6427","normal_vertical_natural":"#705588"})
-    supplementary.WCOL.update(zip(supplementary.IDS,("#2C628C","#237A6D","#AE6427","#705588")))
+    supplementary.COL.update({"gao_natural":"#437AB4","training_selected":"#CD7465",
+        "normal_strike_natural":"#D8A34F","normal_vertical_natural":"#9076B1"})
+    supplementary.WCOL.update(zip(supplementary.IDS,("#8FAACB","#D69084","#D8B276","#AD9DC3")))
     main_fig.INK = "#000000"
     main_fig.GRID = "#dedede"
     main_fig.BLUE = supplementary.COL["gao_natural"]
@@ -515,7 +425,11 @@ def main():
     draw_restart(main_fig,args.output / "Figure_5",args.restart_replay)
     if args.revised_main_only:
         return
+    # The support markers in Figure 1 use 65% opacity on a white background.
+    well_colors = supplementary.WCOL.copy()
+    supplementary.WCOL.update(zip(supplementary.IDS, ("#547DB0", "#C05542", "#C4892D", "#8269A3")))
     supplementary.fig7()
+    supplementary.WCOL.update(well_colors)
     main_fig.figure1()
     finish(cretaceous.draw(cretaceous.load_wells()), args.output / "Figure_6")
     plt.rcParams.update(style)

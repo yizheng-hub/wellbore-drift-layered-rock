@@ -28,10 +28,10 @@ SEGMENTS = ("0_to_T", "0_to_S", "T_to_S")
 SEG_LABEL = dict(zip(SEGMENTS, ("WH–T", "WH–S", "T–S")))
 INK = "#20343D"
 MUTED = "#566A73"
-TEAL = "#117A72"
-BLUE = "#466781"
-OCHRE = "#B2692F"
-PURPLE = "#77577C"
+TEAL = "#CD7465"
+BLUE = "#437AB4"
+OCHRE = "#D8A34F"
+PURPLE = "#9076B1"
 GREY = "#909A9D"
 GRID = "#D8E0E2"
 MODEL_COLORS = {
@@ -119,7 +119,7 @@ def figure1():
         for j, seg in enumerate(SEGMENTS):
             valid = (well, seg) in endpoints
             b.add_patch(Rectangle((j-.41,i-.3),.82,.6,
-                                  facecolor="#DBECE8" if valid else "#ECEFF0"))
+                                  facecolor="#E8F1F8" if valid else "#ECEFF0"))
             if valid:
                 b.scatter(j, i, color=TEAL, s=16)
             else:

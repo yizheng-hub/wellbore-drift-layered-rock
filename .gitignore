@@ -107,3 +107,6 @@
 **/.ipynb_checkpoints/
 !/src/publication_wells.py
 !/tests/test_publication_wells.py
+
+!/tools/paper2_depth_profiles.py
+!/src/paper2_persistence_audit.py

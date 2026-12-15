@@ -22,10 +22,10 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from publication_wells import field_codes
 INK = "#20333d"
-FILLS = ("#ddecf0", "#f3e6d2")
+FILLS = ("#E8F1F8", "#FBE5DC")
 CONTACTS = ("#658089", "#35474c", "#658089")
-TRACKS = (("GR", "#21465a", (25, 160), (50, 125)),
-          ("Sonic", "#6d485b", (48, 151), (70, 130)))
+TRACKS = (("GR", "#CD7465", (25, 160), (50, 125)),
+          ("DT", "#437AB4", (48, 151), (70, 130)))
 BS = r"$\mathregular{K_1bs}$"
 KP = r"$\mathregular{K_1kp}$"
 
@@ -104,15 +104,9 @@ def draw(wells):
     })
     fig = plt.figure(figsize=(144 / 25.4, 139 / 25.4))
     fig.text(0.097, 0.969, "(a) Lower Cretaceous well correlation", fontsize=11, weight="bold")
-    fig.legend(handles=[Patch(facecolor=FILLS[0], label=f"Bashijiqike Fm. ({BS})"),
-                        Patch(facecolor=FILLS[1], label=f"Kapushaliang Gp. ({KP})"),
-                        Line2D([], [], color=CONTACTS[1], dashes=(2.2, 2),
-                               lw=0.8, label="Correlated contacts")],
-               loc="center left", bbox_to_anchor=(0.096, 0.933), frameon=False,
-               borderaxespad=0, ncol=3, handlelength=1.4, columnspacing=1.2, fontsize=8)
-
+    fig.legend(handles=[Line2D([],[],color=color,lw=1.6,label=name) for (_,color,_,_),name in zip(TRACKS,["Natural gamma ray (GR)","Sonic travel time (DT)"])],loc="center",bbox_to_anchor=(.54,.389),ncol=2,frameon=False,fontsize=8.5)
     x_left, x_right, well_gap = 0.110, 0.975, 0.025
-    logs_bottom, logs_top, header_bottom = 0.447, 0.902, 0.817
+    logs_bottom, logs_top, header_bottom = 0.484, 0.949, 0.864
     depth_top, depth_base = 3800, 5225
     well_width = (x_right - x_left - 4 * well_gap) / 5
     track_width = well_width / 2
@@ -139,13 +133,16 @@ def draw(wells):
             track_left = left + j * track_width
             ax = fig.add_axes([track_left, logs_bottom, track_width, header_bottom - logs_bottom])
             ax.set(xlim=scale, ylim=(depth_base, depth_top))
-            for k, (top, base) in enumerate(zip(depths, depths[1:])):
-                ax.axhspan(top, base, facecolor=FILLS[k], zorder=0)
+            for h,(top,base) in enumerate(zip(depths,depths[1:])):
+                ax.axhspan(top,base,facecolor=["#F4F4F4","#FFFBEC"][h],lw=0,zorder=0)
+            if i==4 and j==1:
+                for k,unit_label in enumerate([BS,KP]):
+                    ax.text(1.08,(depths[k]+depths[k+1])/2,unit_label,transform=ax.get_yaxis_transform(),fontsize=8.4,rotation=90,ha="left",zorder=6,va="center",bbox=dict(fc="white",ec="none",pad=.3))
             ax.set_yticks(np.arange(3800, 5201, 200))
             ax.grid(axis="y", color="#7e929e", lw=0.45, alpha=0.32)
             ax.set_axisbelow(True)
             within_scale = (x >= scale[0]) & (x <= scale[1])
-            ax.plot(np.where(within_scale, x, np.nan), y, color=line_color, lw=0.53, zorder=3)
+            ax.plot(np.where(within_scale, x, np.nan), y, color=line_color, lw=0.59, zorder=3)
             for outside, edge, marker in ((x < scale[0], scale[0], "<"),
                                           (x > scale[1], scale[1], ">")):
                 if outside.any():
@@ -164,43 +161,40 @@ def draw(wells):
             if i == 0 and j == 0:
                 ax.set_ylabel("Measured depth (m)", labelpad=5)
 
-    fig.text((x_left + x_right) / 2, 0.392, f"Drilled footage (m): {BS} / {KP}",
+    fig.text((x_left + x_right) / 2, 0.426, f"Drilled footage (m): {BS} / {KP}",
              ha="center", fontsize=8)
-    fig.text(0.097, 0.349, "(b) Change in median log response", fontsize=10, weight="bold")
-    fig.text(0.642, 0.349, "(c) Change in net drift rate", fontsize=10, weight="bold")
-    panel_bottom, panel_height = 0.143, 0.152
-    ranges = ((-2, 24), (-11, 2), (-5.5, 1.4))
+    fig.text(0.097, 0.345, "(b) Change in median log response", fontsize=10, weight="bold")
+    fig.text(0.642, 0.345, "(c) Change in net drift rate", fontsize=10, weight="bold")
+    panel_bottom, panel_height = 0.125, 0.179
+    ranges = ((-2, 29), (-13, 2), (-6.3, 2.6))
     ticks = ((0, 10, 20), (-10, -5, 0), (-5, -3, -1, 0, 1))
-    headers = ("GR", "Sonic", "Displacement per drilled metre")
+    headers = ("GR", "DT", "Displacement per drilled metre")
     axes = [fig.add_axes([left, panel_bottom, width, panel_height])
             for left, width in ((0.110, 0.224), (0.363, 0.224), (0.642, 0.333))]
     for j, (ax, scale, tick, title) in enumerate(zip(axes, ranges, ticks, headers)):
         ax.set(xlim=scale, ylim=(4.55, -0.55), xticks=tick, yticks=range(len(wells)))
         ax.set_yticklabels([well[0] for well in wells] if j == 0 else [])
-        ax.set_title(title, fontsize=8.5, pad=4)
+        ax.set_title(title, fontsize=8.5, pad=3)
         ax.grid(axis="y", color="#d1d8dc", lw=0.48)
         ax.set_axisbelow(True)
-        ax.axvline(0, color="#7e929e", lw=0.85, dashes=(2.3, 2.0))
         ax.tick_params(length=2, pad=2.5, labelsize=8)
         ax.tick_params(axis="y", length=0)
         ax.spines[["top", "right", "left"]].set_visible(False)
 
     for i, (_, _, _, log_contrasts, rates) in enumerate(wells):
         for j, delta in enumerate(log_contrasts):
-            axes[j].scatter(delta, i, color=TRACKS[j][1], marker="o", s=17, zorder=4)
+            axes[j].annotate(f"{delta:.1f}",(delta,i),xytext=(2 if delta>0 else -2,0),textcoords="offset points",ha="left" if delta>0 else "right",va="center",fontsize=7.5)
+            axes[j].barh(i,delta,height=.56,color=TRACKS[j][1],zorder=4)
         for source, pair in rates.items():
             multi = source == "Multishot"
-            axes[2].scatter(pair[1] - pair[0], i + (0.16 if multi else -0.16),
-                            edgecolors=INK, facecolors="white" if multi else INK,
-                            marker="D" if multi else "o", s=16, linewidths=0.85, zorder=4)
-
-    fig.text(0.349, 0.092, f"{KP} − {BS} (archived log units)", ha="center", fontsize=8)
-    fig.text(0.808, 0.092, f"{KP} − {BS} (mm/m)", ha="center", fontsize=8)
-    fig.legend(handles=[Line2D([], [], color=INK, marker="o", ls="None", ms=4.1,
-                              label="Electrical"),
-                        Line2D([], [], color=INK, marker="D", mfc="white", ls="None", ms=3.8,
-                              label="Multishot")],
-               loc="center", bbox_to_anchor=(0.808, 0.039), borderaxespad=0,
+            v=pair[1]-pair[0]
+            axes[2].annotate(f"{v:.2f}",(v,i+(.238 if multi else -.238)),xytext=(2 if v>0 else -2,0),textcoords="offset points",ha="left" if v>0 else "right",va="center",fontsize=6.8)
+            axes[2].barh(i+(.238 if multi else -.238),pair[1]-pair[0],height=.33,color="#CD7465" if multi else "#437AB4")
+    for ax in axes:ax.axvline(0,lw=.6,color="black")
+    fig.text(0.357, 0.074, f"{KP} − {BS} (archived log units)", ha="center", fontsize=8)
+    fig.text(0.808, 0.074, f"{KP} − {BS} (mm/m)", ha="center", fontsize=8)
+    fig.legend(handles=[Patch(color="#437AB4",label="Electrical"),Patch(color="#CD7465",label="Multishot")],
+               loc="center", bbox_to_anchor=(0.808, 0.036), borderaxespad=0,
                frameon=False, ncol=2, handlelength=0.9, columnspacing=0.9, fontsize=8)
     return fig
 

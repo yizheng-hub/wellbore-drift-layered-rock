@@ -281,6 +281,7 @@ def reproduce_submission(destination: Path) -> None:
             source = (work / name).read_text(encoding="utf-8-sig")
             (destination / name).write_text(core_text(source), encoding="utf-8")
     run_script("tools/curvature_audit/replay.py")
+    run_script("src/paper2_persistence_audit.py")
     run_script("tools/verify_paper_results.py", destination)
     print("Completed main and supplemental analyses, six main figures and eight supplementary figures.")
 

@@ -22,14 +22,14 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.colors import TwoSlopeNorm
 
-COL={'gao_natural':'#4C78A8','eta_natural':'#59A14F','normal_strike_natural':'#F28E2B',
-     'normal_vertical_natural':'#B07AA1','training_selected':'#2A9D8F','geometry':'#777777'}
+COL={'gao_natural':'#437AB4','eta_natural':'#9076B1','normal_strike_natural':'#CD7465',
+     'normal_vertical_natural':'#D8A34F','training_selected':'#CD7465','geometry':'#777777'}
 NAME={'gao_natural':'Gao benchmark','eta_natural':'Normal only','normal_strike_natural':'Normal + strike',
       'normal_vertical_natural':'Normal + vertical','training_selected':'Training-selected procedure','geometry':'Initial tangent'}
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from publication_wells import CORE, core_text
-IDS=list(CORE);WCOL=dict(zip(IDS,['#4C78A8','#2A9D8F','#F28E2B','#B07AA1']))
+IDS=list(CORE);WCOL=dict(zip(IDS,['#437AB4','#CD7465','#CD7465','#D8A34F']))
 MARK=dict(zip(IDS,['o','s','^','D']))
 SEG=['0_to_T','0_to_S','T_to_S'];SLABEL={'0_to_T':'WH–T','0_to_S':'WH–S','T_to_S':'T–S'}
 STYLE={'font.family':'Times New Roman','font.size':10.5,'axes.labelsize':10.5,'axes.titlesize':10.8,
@@ -145,23 +145,23 @@ def fig4():
         x=np.arange(3)+(j-.5)*.34
         ss=[next(r for r in rr if r['model']==m and r['segment']==seg) for seg in SEG]
         radial=np.array([r['radial_fraction'] for r in ss])*100;direction=100-radial
-        ax.bar(x,radial,width=.30,color='#4C78A8',ec='black',lw=.4,hatch='' if j==0 else '//')
-        ax.bar(x,direction,bottom=radial,width=.30,color='#F28E2B',ec='black',lw=.4,hatch='' if j==0 else '//')
+        ax.bar(x,radial,width=.30,color='#437AB4',ec='black',lw=.4,hatch='' if j==0 else '//')
+        ax.bar(x,direction,bottom=radial,width=.30,color='#CD7465',ec='black',lw=.4,hatch='' if j==0 else '//')
         for xx,q in zip(x,ss):ax.text(xx,103,f"{q['vector_RMSE_m']:.1f}",ha='center',fontsize=8,rotation=90)
     ax.set(xticks=range(3),xticklabels=[SLABEL[s] for s in SEG],ylim=(0,146),yticks=(0,25,50,75,100),ylabel='Share of vector MSE (%)')
     ax.set_title('(a) Distance and direction error budget');axis(ax)
     ax.text(.5,-.20,'Within each interval: Gao benchmark left; selected model right',ha='center',transform=ax.transAxes,fontsize=8.5)
-    ax.legend(handles=[Patch(fc='#4C78A8',label='Radial term'),Patch(fc='#F28E2B',label='Direction interaction')],loc='upper center',bbox_to_anchor=(.5,.995),ncol=2,frameon=False,fontsize=8.3,handlelength=1.3,columnspacing=1.1)
+    ax.legend(handles=[Patch(fc='#437AB4',label='Radial term'),Patch(fc='#CD7465',label='Direction interaction')],loc='upper center',bbox_to_anchor=(.5,.995),ncol=2,frameon=False,fontsize=8.3,handlelength=1.3,columnspacing=1.1)
     ax=axs[1];mat=np.full((4,3),np.nan)
     for i,code in enumerate(IDS):
         for j,seg in enumerate(SEG):
             q=next((r for r in ww if r['model']=='training_selected' and r['well_code']==code and r['segment']==seg),None)
             if q:mat[i,j]=100*q['within_interval_vector_SSE_share']
-    im=ax.imshow(np.ma.masked_invalid(mat),vmin=0,vmax=100,cmap='Blues',aspect='auto')
+    im=ax.imshow(np.ma.masked_invalid(mat),vmin=0,vmax=100,cmap=__import__('matplotlib').colors.LinearSegmentedColormap.from_list('share',['#FFFCF8','#AACDE5','#437AB4']),aspect='auto')
     for i in range(4):
         for j in range(3):ax.text(j,i,'NA' if np.isnan(mat[i,j]) else f'{mat[i,j]:.1f}%',ha='center',va='center',fontsize=9,color='white' if mat[i,j]>60 else 'black')
     ax.set(yticks=range(4),yticklabels=IDS,xticks=range(3),xticklabels=[SLABEL[s] for s in SEG])
-    ax.set_title('(b) Well contribution to procedure SSE');fig.colorbar(im,ax=ax,fraction=.045,pad=.04,label='Within-interval share (%)')
+    ax.set_title('(b) Well contribution to procedure SSE')
     fig.subplots_adjust(left=.09,right=.96,top=.86,bottom=.235,wspace=.44)
     finish(fig,'FigS4_error_budget_and_well_influence')
 
@@ -200,7 +200,7 @@ def fig6():
                     vals.append(q['vector_RMSE_m'])
                 xx=[d*100 for d in ds] if field=='WOB' else ds
                 ax.plot(xx,vals,color=COL[model],marker='o' if model=='gao_natural' else 's',ms=3,lw=1.,label=NAME[model])
-            ax.axvline(0,color='#888888',lw=.6,ls=':');ax.set_xlabel(label);ax.set_ylabel('Vector RMSE (m)')
+            ax.set_xlabel(label);ax.set_ylabel('Vector RMSE (m)')
             ax.set_title(f'({"abcdefghi"[row*3+col]}) {SLABEL[seg]}');axis(ax)
     axs[0,0].legend(frameon=False,fontsize=7,loc='upper right')
     fig.subplots_adjust(left=.10,right=.98,bottom=.09,top=.94,hspace=.72,wspace=.48)
@@ -219,13 +219,14 @@ def fig7():
     ax.set_title('(a) Observed geometric support');axis(ax);ax.legend(frameon=False,fontsize=7.3,ncol=2,loc='upper left')
     for ax,key,title in zip(axs[1:],['inclination_curvature_per_m','turning_curvature_per_m'],['(b) Inclination curvature','(c) Turning curvature']):
         z=np.array([r[key]*1e4 for r in rows]).reshape(len(dd),len(aa));v=max(abs(z.min()),abs(z.max()))
-        im=ax.pcolormesh(aa,dd,z,cmap='RdBu_r',norm=TwoSlopeNorm(vmin=-v,vcenter=0,vmax=v),shading='auto',rasterized=True)
+        im=ax.pcolormesh(aa,dd,z,cmap=__import__('matplotlib').colors.LinearSegmentedColormap.from_list('curvature',['#437AB4','#AACDE5','#FFFCF8','#F0B397','#B53039']),norm=TwoSlopeNorm(vmin=-v,vcenter=0,vmax=v),shading='auto',rasterized=True)
         ax.contour(aa,dd,z,levels=[0],colors='black',linewidths=.6)
         ax.scatter([r['relative_azimuth_deg'] for r in obs],[r['dip_deg'] for r in obs],s=2,c='black',alpha=.18,lw=0)
         ax.set(xlim=(-180,180),xlabel='Relative azimuth (deg)',ylabel='Bedding dip (deg)');ax.set_title(title)
-        fig.colorbar(im,ax=ax,fraction=.06,pad=.03,label=r'Curvature ($10^{-4}$ m$^{-1}$)')
+        cs=ax.contour(aa,dd,z,levels=[-1,-.5,.5,1],colors="#3b333f",linewidths=.42)
+        ax.clabel(cs,inline=True,fontsize=7.8,fmt="%g",inline_spacing=2)
     fig.suptitle(f"Conditional model response: I = {condition['inclination_deg']:.2f}°; WOB = {condition['WOB_kN']:.0f} kN",fontsize=10.5,y=.98)
-    fig.subplots_adjust(left=.08,right=.97,top=.78,bottom=.19,wspace=.73)
+    fig.subplots_adjust(left=.08,right=.97,top=.78,bottom=.19,wspace=.45)
     finish(fig,'FigS7_physical_response_and_support')
 
 
@@ -253,7 +254,7 @@ def fig8():
     ax=axs[1,1];coverage=read('三段输入与工况覆盖_脱敏.csv',SRC)
     index={c:i for i,c in enumerate(IDS)};coverage.sort(key=lambda r:(index[r['well_code']],SEG.index(r['segment'])))
     y=np.arange(len(coverage));left=np.zeros(len(coverage))
-    for key,color,label in [('natural_inferred_fraction','#2A9D8F','Natural inferred'),('intervention_fraction','#F28E2B','Intervention'),('unknown_fraction','#C4C8CC','Unknown')]:
+    for key,color,label in [('natural_inferred_fraction','#CD7465','Natural inferred'),('intervention_fraction','#D8A34F','Intervention'),('unknown_fraction','#C4C8CC','Unknown')]:
         v=np.array([r[key] or 0. for r in coverage])*100
         ax.barh(y,v,left=left,color=color,height=.62,ec='white',lw=.25,label=label);left+=v
     ax.set_yticks(y,[r['well_code']+' '+SLABEL[r['segment']] for r in coverage],fontsize=7.5)

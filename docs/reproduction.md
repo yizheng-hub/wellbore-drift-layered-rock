@@ -29,3 +29,13 @@ The field workflow requires historical operation labels, interpreted contacts, f
 The 19 validation sections are distributed across W01, W02, W03 and W04 (1, 3, 7 and 8 sections). W01–W03 have both boundaries. The five additional wells in Figure 6 are W05–W09 in plot order. They contribute log and drift contrasts only. The two groups have no wells in common.
 
 Use the paper identifiers in output/submission_rebuild, including natural_by_well.csv, intervals_by_well.csv and refit_by_well.csv. The archived tables and intermediate computations retain their original keys. The translation in src/publication_wells.py is specific to each group. Never join published labels to archive labels directly.
+
+## Persistence controls and along-strike error (Section S9)
+
+After the authorized core rebuild, run `python src/paper2_persistence_audit.py` or use the submission command above. The script uses restricted field modules and verified survey files. All field outputs stay local under `output/knowledge_discovery/persistence_audit/`.
+
+- Table S10 uses the 150 m common set in `matched.csv` with equal well weights.
+- Table S11 uses `common_origins.csv` with equal origin weights. The strike columns compare the normal model (single), normal plus vertical restoration (vertical) and normal plus strike (fixed). Inspect `common_axes.csv` by well.
+- The same 104 starts contribute at four distances. Windows overlap. The disjoint files repeat scoring with nonoverlapping starts.
+- `influence.csv` changes scoring only. `refit.csv` repeats model fitting and selection. `refit_without_long_axes.csv` excludes the influential section from fitting and window evaluation.
+- `rotation.csv` and `shuffle.csv` vary bedding assignments and refit the fixed structure. These are retrospective sensitivity checks.
