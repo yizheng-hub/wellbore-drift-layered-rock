@@ -40,3 +40,39 @@ After the authorized core rebuild, run `python src/paper2_persistence_audit.py` 
 - The same 104 starts contribute at four distances. Windows overlap. The disjoint files repeat scoring with nonoverlapping starts.
 - `influence.csv` changes scoring only. `refit.csv` repeats model fitting and selection. `refit_without_long_axes.csv` excludes the influential section from fitting and window evaluation.
 - `rotation.csv` and `shuffle.csv` vary bedding assignments and refit the fixed structure. These are retrospective sensitivity checks.
+
+## Bedding controls and language-model screening
+
+Run scripts from the project root in a working copy. The public synthetic example
+works without field records. These extensions require the authorized workspace,
+including field preprocessing modules, matched sections, survey windows, operation
+ledger and interval profiles. Keep inputs, request caches and derived tables private.
+
+- tools/research_v1 covers rotation, recent curvature, operating conditions, disjoint
+  windows, bit checks, operator search, synthetic recovery and interval transfer.
+- tools/research_v2 covers the fixed-axis comparator, continuous orthotropic fit,
+  tangent evolution, null simulations, matched prompts and ranking.
+- Install scipy, scikit-learn, numba, threadpoolctl and requests in addition to the
+  project dependencies. Only symbolic.py needs PySR and Julia.
+
+With the field inputs and archived responses in place, run with Python from the root.
+The plots can also run directly from their listed tables.
+
+    python tools/research_v1/operation_coverage.py
+    python tools/research_v1/augmented.py
+    python tools/research_v2/transfer.py
+    python tools/research_v2/evolution.py
+    python tools/research_v2/panel.py
+    python tools/research_v2/figure.py
+
+Figure S9 reads transfer.csv, evolution.csv and disp_summary.csv in output/research_v2
+and augmented.csv in output/research_v1. The companion plot tools/research_v1/plot.py
+reads rotation.csv, scale_noise.csv, augmented.csv, blind/matched_pool.csv and
+mapped_summary.csv under output/research_v1. Numerical assertions check the original
+cohort and aggregate values. Adapt these checks for new cohorts.
+
+Network access is disabled by default. Only for a new paid run, supply
+PAPER2_ALLOW_NETWORK=1, PAPER2_LLM_BASE_URL and PAPER2_LLM_API_KEY through the
+environment. For the displacement task run dispcalls.py, disp_full.py and repair.py
+in tools/research_v2 before panel.py. Keep prompt templates free of field records.
+New responses can differ from archived responses even for identical requests.
